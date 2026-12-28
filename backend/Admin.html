@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CreatorEarn Admin</title>
+<style>
+    * { box-sizing: border-box; }
+    body { font-family: Arial, sans-serif; background: #f4f4fa; margin: 0; padding: 16px; color: #202033; }
+    .wrap { max-width: 720px; margin: 0 auto; }
+    h1 { font-size: 22px; }
+    .bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    input { padding: 10px; border: 1px solid #ccc; border-radius: 8px; font-size: 16px; flex: 1; min-width: 160px; }
+    button { padding: 10px 16px; border: 0; border-radius: 8px; background: #14145a; color: #fff; font-weight: 700; cursor: pointer; }
+    button.tab { background: #ddd; color: #202033; }
+    button.tab.on { background: #7656e8; color: #fff; }
+    button.ok { background: #1a8f4c; }
+    button.no { background: #e5334b; }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    .card { background: #fff; border-radius: 12px; padding: 14px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+    .card h3 { margin: 0 0 6px; }
+    .card p { margin: 3px 0; font-size: 14px; word-break: break-all; }
+    .actions { display: flex; gap: 8px; margin-top: 10px; }
+    #msg { color: #b3202f; min-height: 20px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+    <h1>CreatorEarn Admin: Withdrawals</h1>
+
+    <div class="bar">
+        <input type="password" id="key" placeholder="Admin key (ADMIN_KEY from .env)">
+        <button id="load">Load</button>
+    </div>
+
+    <div class="bar">
+        <button class="tab on" data-status="pending">Pending</button>
+        <button class="tab" data-status="paid">Paid</button>
+        <button class="tab" data-status="rejected">Rejected</button>
+    </div>
+
+    <p id="msg"></p>
+    <div id="list"></div>
+</div>
+
+<script>
+    const API = "http://127.0.0.1:5000";
+    let status = "pending";
+
+    const msg = document.getElementById("msg");
+    const list = document.getElementById("list");
+
+    function headers() {
+        return { "X-Admin-Key": document.getElementById("key").value, "Content-Type": "application/json" };
+    }
+
+    function line(label, value) {
+        const p = document.createElement("p");
+        const b = document.createElement("b");
+        b.textContent = label + ": ";
+        p.append(b, document.createTextNode(value));
+        return p;
+    }
+
+    async function load() {
+        msg.textContent = "";
+        list.textContent = "";
+
+        try {
+            const res = await fetch(API + "/api/admin/withdrawals?status=" + status, { headers: headers() });
+            const data = await res.json();
+
+            if (!res.ok) { msg.textContent = data.message || "Error"; return; }
+
+            if (!data.withdrawals.length) { list.textContent = "Nothing here."; return; }
+
+            data.withdrawals.forEach(function (w) {
+                const card = document.createElement("div");
+                card.className = "card";
+
+                const h = document.createElement("h3");
+                h.textContent = "₹" + w.amount.toFixed(2) + " - " + w.username;
+                card.appendChild(h);
+
+                card.appendChild(line("Email", w.email));
+                card.appendChild(line("Requested", new Date(w.created_at * 1000).toLocaleString()));
+                card.appendChild(line("Ready to pay", w.ready ? "Yes" : "After " + new Date(w.verify_after * 1000).toLocaleString()));
+
+                if (w.method === "UPI") {
+                    card.appendChild(line("UPI ID", w.upi_id));
+                } else {
+                    card.appendChild(line("Account holder", w.account_name));
+                    card.appendChild(line("Account number", w.account_number));
+                    card.appendChild(line("IFSC", w.ifsc));
+                }
+
+                if (w.note) card.appendChild(line("Note", w.note));
+
+                if (w.status === "pending") {
+                    const actions = document.createElement("div");
+                    actions.className = "actions";
+
+                    const paid = document.createElement("button");
+                    paid.className = "ok";
+                    paid.textContent = "Mark as paid";
+                    paid.disabled = !w.ready;
+                    paid.onclick = function () { act(w.id, "paid"); };
+
+                    const reject = document.createElement("button");
+                    reject.className = "no";
+                    reject.textContent = "Reject";
+                    reject.onclick = function () { act(w.id, "reject"); };
+
+                    actions.append(paid, reject);
+                    card.appendChild(actions);
+                }
+
+                list.appendChild(card);
+            });
+
+        } catch (e) {
+            msg.textContent = "Could not reach Flask at " + API;
+        }
+    }
+
+    async function act(id, action) {
+        let note = "";
+
+        if (action === "reject") {
+            note = prompt("Reason (shown to the user):") || "";
+        } else if (!confirm("Mark as paid? Do this only after you sent the money.")) {
+            return;
+        }
+
+        const res = await fetch(API + "/api/admin/withdrawals/" + id + "/" + action, {
+            method: "POST", headers: headers(), body: JSON.stringify({ note: note })
+        });
+        const data = await res.json();
+        msg.textContent = data.message || "";
+        load();
+    }
+
+    document.getElementById("load").onclick = load;
+
+    document.querySelectorAll(".tab").forEach(function (t) {
+        t.onclick = function () {
+            document.querySelectorAll(".tab").forEach(function (x) { x.classList.remove("on"); });
+            t.classList.add("on");
+            status = t.dataset.status;
+            load();
+        };
+    });
+</script>
+</body>
+</html>
