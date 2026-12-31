@@ -646,6 +646,14 @@ def download_android_app():
         mimetype="application/vnd.android.package-archive"
     )
 
+@app.route("/.well-known/assetlinks.json")
+def asset_links():
+    folder = website_folder()
+    well_known = os.path.join(folder, ".well-known") if folder else ""
+    if not well_known or not os.path.isfile(os.path.join(well_known, "assetlinks.json")):
+        return jsonify({"message": "Not found."}), 404
+    return send_from_directory(well_known, "assetlinks.json", mimetype="application/json")
+
 
 @app.route("/<name>")
 def website_file(name):

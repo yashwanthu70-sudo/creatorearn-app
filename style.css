@@ -1587,3 +1587,17 @@ body.dark .captcha-start-box p{color:#cfd0ff}
 .tx-badge.pending{background:#fff1d6;color:#a76200}
 .tx-badge.paid{background:#d8f5e1;color:#1a7a3c}
 .tx-badge.rejected{background:#fde0e3;color:#b3202f}
+
+
+/* ===== Phone fixes ===== */
+#install-app { display: none !important; }
+html.in-app .download-app-link { display: none !important; }
+
+@media (max-width: 768px) {
+    .profile-menu-container { margin-left: auto; }
+    .profile-menu {
+        right: 0;
+        left: auto;
+        max-width: calc(100vw - 30px);
+    }
+}
