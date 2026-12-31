@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "com.onrender.creatorearn_app.twa",
+        "sha256_cert_fingerprints": ["D1:30:C1:4B:52:21:D2:05:B2:51:18:66:07:8B:E4:64:58:6C:14:58:E3:D0:42:1E:AE:1D:24:C3:95:D4:1A:01"]
+      }
+    }]
