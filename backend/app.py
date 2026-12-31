@@ -632,19 +632,8 @@ def website_home():
 @app.route("/download/android")
 def download_android_app():
     folder = website_folder()
-    apk_folder = (
-        os.path.join(
-            folder,
-            "android-app",
-            "app",
-            "build",
-            "outputs",
-            "apk",
-            "debug"
-        )
-        if folder else ""
-    )
-    filename = "app-debug.apk"
+    apk_folder = os.path.join(folder, "downloads") if folder else ""
+    filename = "CreatorEarn.apk"
 
     if not apk_folder or not os.path.isfile(os.path.join(apk_folder, filename)):
         return jsonify({"message": "Android app download is not available."}), 404
